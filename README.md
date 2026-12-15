@@ -1,15 +1,13 @@
-# ReLikit v0.2.0
+# ReLikit v0.3.0
 
-Real-time 3D city (OpenGL ES 2.0, Kotlin + Jetpack Compose).
+Real-time 3D city (OpenGL ES 2.0, Kotlin + Jetpack Compose), styled after the ReLikit concept art.
 
 - Joystick (bottom-left): walk in every direction, relative to the camera.
 - Drag on the right half of the screen: rotate the camera around the player.
-- RUN button (bottom-right): hold to sprint.
-- City: roads with markings and crosswalks, sidewalks, parks, palms, buildings with windows, moving cars, helicopter.
-- Buildings block the player (collision).
+- RUN (hold) to sprint, Jump button to jump.
+- Player: white ReLikit tee (crown logo on the back), black joggers with white stripe, white sneakers.
+- City: multi-lane roads (yellow edge lines, striped median, white dashed lanes, crosswalks), paved sidewalks,
+  palms, glass towers, billboards, mosque, moving white sedans and motorbikes, helicopter, sky and clouds.
+- HUD: pause, minimap, coins/gems, players, Get In / Ride / Jump, chat bar (Get In, Ride, fist, chat = coming soon).
 
-Build: GitHub Actions (`.github/workflows/build.yml`) -> Artifacts `ReLikit-v0.2.0-debug-apk`.
-
-## Roadmap
-- v0.3.0 - Get in/out of cars, ride bike, jump
-- v0.4.0 - Minimap, multiplayer, shop
+Build: GitHub Actions (`.github/workflows/build.yml`) -> Artifacts `ReLikit-v0.3.0-debug-apk`.

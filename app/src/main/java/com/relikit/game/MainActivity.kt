@@ -3,6 +3,7 @@ package com.relikit.game
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.Crossfade
@@ -10,10 +11,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,18 +34,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -49,6 +59,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
 
 private enum class Phase { SPLASH, GAME }
 
@@ -124,10 +136,13 @@ fun SplashScreen() {
 
 @Composable
 fun GameScreen(onGlView: (GLSurfaceView) -> Unit) {
+    val ctx = LocalContext.current
+    val soon = { Toast.makeText(ctx, "Dhawaan / Coming soon", Toast.LENGTH_SHORT).show() }
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            factory = { ctx ->
-                GLSurfaceView(ctx).apply {
+            factory = { c ->
+                GLSurfaceView(c).apply {
                     setEGLContextClientVersion(2)
                     setEGLConfigChooser(8, 8, 8, 8, 16, 0)
                     setRenderer(GameRenderer())
@@ -146,31 +161,80 @@ fun GameScreen(onGlView: (GLSurfaceView) -> Unit) {
                 .fillMaxWidth(0.55f)
         )
 
-        Hud(Modifier.align(Alignment.TopCenter))
-
+        // ---- top-left: pause, logo, minimap
+        RoundBtn(
+            "II", 40, soon,
+            Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 10.dp)
+        )
         Text(
-            text = "ReLikit",
-            color = Color(0xFFFFC107),
-            fontSize = 24.sp,
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = Color.White)) { append("Re") }
+                withStyle(SpanStyle(color = Color(0xFFFFC107))) { append("Likit") }
+            },
+            fontSize = 26.sp,
             fontWeight = FontWeight.Black,
             fontStyle = FontStyle.Italic,
-            modifier = Modifier
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 62.dp, top = 8.dp)
+        )
+        MiniMap(
+            Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 20.dp, top = 12.dp)
+                .padding(start = 10.dp, top = 58.dp)
+                .size(104.dp)
         )
 
-        // Bottom-left joystick: walk in every direction
+        // ---- top-centre: coins and gems
+        Row(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Chip(Color(0xFFFFC107), "125,000")
+            Box(modifier = Modifier.width(12.dp))
+            Chip(Color(0xFF4FC3F7), "12,500")
+        }
+
+        // ---- top-right: players + settings
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Chip(Color(0xFF66BB6A), "1/50", plus = false)
+            Box(modifier = Modifier.width(8.dp))
+            RoundBtn("⚙", 40, soon, Modifier)
+        }
+
+        // ---- right column: Get In / Ride / Jump
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 62.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            SideButton("🚗", "Get In", soon)
+            SideButton("🏍", "Ride", soon)
+            SideButton("🤸", "Jump") { GameInput.jump = true }
+        }
+
+        // ---- bottom-right: fist + run
+        Row(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ActionCircle("👊", false, soon)
+            RunButton()
+        }
+
+        // ---- bottom-left: joystick (walk in every direction) + chat bar
         Joystick(
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 32.dp, bottom = 28.dp)
-                .size(170.dp)
+                .padding(start = 26.dp, bottom = 64.dp)
+                .size(150.dp)
         )
-
-        RunButton(
+        ChatBar(
             Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 36.dp, bottom = 36.dp)
+                .align(Alignment.BottomStart)
+                .padding(start = 10.dp, bottom = 10.dp),
+            soon
         )
     }
 }
@@ -190,7 +254,7 @@ fun LookArea(modifier: Modifier) {
                     } else {
                         val d = c.positionChange()
                         GameInput.yaw = GameInput.yaw + d.x * 0.006f
-                        GameInput.pitch = (GameInput.pitch - d.y * 0.005f).coerceIn(0.05f, 1.2f)
+                        GameInput.pitch = (GameInput.pitch - d.y * 0.005f).coerceIn(0.03f, 1.2f)
                         c.consume()
                     }
                 }
@@ -243,10 +307,32 @@ fun Joystick(modifier: Modifier) {
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = size.minDimension / 2f
-            drawCircle(color = Color(0x40FFFFFF), radius = r)
-            drawCircle(color = Color(0xAAFFFFFF), radius = r, style = Stroke(width = 4f))
+            drawCircle(color = Color(0x88222A33), radius = r)
+            drawCircle(color = Color(0xAAFFFFFF), radius = r, style = Stroke(width = 3f))
+            // direction arrows
+            val a = r * 0.78f
+            val s = r * 0.10f
+            fun arrow(dx: Float, dy: Float) {
+                val c = Offset(center.x + dx * a, center.y + dy * a)
+                val p = Path()
+                if (dx == 0f) {
+                    p.moveTo(c.x, c.y + dy * s)
+                    p.lineTo(c.x - s, c.y - dy * s)
+                    p.lineTo(c.x + s, c.y - dy * s)
+                } else {
+                    p.moveTo(c.x + dx * s, c.y)
+                    p.lineTo(c.x - dx * s, c.y - s)
+                    p.lineTo(c.x - dx * s, c.y + s)
+                }
+                p.close()
+                drawPath(p, Color(0xBBFFFFFF))
+            }
+            arrow(0f, -1f)
+            arrow(0f, 1f)
+            arrow(-1f, 0f)
+            arrow(1f, 0f)
             drawCircle(
-                color = Color(0xDDFFFFFF),
+                color = Color(0xEEE8E8E8),
                 radius = size.minDimension * 0.17f,
                 center = center + knob
             )
@@ -255,13 +341,75 @@ fun Joystick(modifier: Modifier) {
 }
 
 @Composable
-fun RunButton(modifier: Modifier) {
-    var down by remember { mutableStateOf(false) }
+fun MiniMap(modifier: Modifier) {
+    var tick by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { tick = it }
+        }
+    }
     Box(
         modifier = modifier
-            .size(76.dp)
             .clip(CircleShape)
-            .background(if (down) Color(0xCCFFC107) else Color(0x88000000))
+            .background(Color(0xFF4F6F48))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val t = tick
+            val rad = size.minDimension / 2f
+            val scale = rad / 75f
+            val px = GameInput.px
+            val pz = GameInput.pz
+            val yaw = GameInput.yaw
+            val fx = sin(yaw)
+            val fz = -cos(yaw)
+            val rx = cos(yaw)
+            val rz = sin(yaw)
+            fun tr(wx: Float, wz: Float): Offset {
+                val dx = wx - px
+                val dz = wz - pz
+                return Offset(
+                    center.x + (dx * rx + dz * rz) * scale,
+                    center.y - (dx * fx + dz * fz) * scale
+                )
+            }
+            val roadW = 20f * scale
+            val road = Color(0xFFE6E6E6)
+            for (k in -5..4) {
+                val rc = (k + 0.5f) * CityBuilder.P
+                drawLine(road, tr(rc, pz - 140f), tr(rc, pz + 140f), strokeWidth = roadW)
+                drawLine(road, tr(px - 140f, rc), tr(px + 140f, rc), strokeWidth = roadW)
+            }
+            val arrow = Path()
+            arrow.moveTo(center.x, center.y - 13f)
+            arrow.lineTo(center.x - 8f, center.y + 9f)
+            arrow.lineTo(center.x, center.y + 4f)
+            arrow.lineTo(center.x + 8f, center.y + 9f)
+            arrow.close()
+            drawPath(arrow, Color(0xFF1E88E5))
+            drawCircle(
+                color = Color.White,
+                radius = rad - 1.5f,
+                style = Stroke(width = 3f + (t * 0L).toFloat())
+            )
+        }
+        Text(
+            text = "N",
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp)
+        )
+    }
+}
+
+@Composable
+fun RunButton() {
+    var down by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .size(70.dp)
+            .clip(CircleShape)
+            .background(if (down) Color(0xDDFFC107) else Color(0xCC15181C))
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     down = true
@@ -273,45 +421,111 @@ fun RunButton(modifier: Modifier) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "RUN",
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text(text = "🏃", fontSize = 32.sp)
     }
 }
 
 @Composable
-fun Hud(modifier: Modifier) {
+fun ActionCircle(emoji: String, small: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(if (small) 56.dp else 70.dp)
+            .clip(CircleShape)
+            .background(Color(0xCC15181C))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = emoji, fontSize = 30.sp)
+    }
+}
+
+@Composable
+fun SideButton(emoji: String, label: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .size(58.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xCC15181C))
+            .clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(text = emoji, fontSize = 22.sp)
+        Text(text = label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun RoundBtn(label: String, sizeDp: Int, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xCC15181C))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun ChatBar(modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier = modifier.padding(top = 10.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xBB15181C))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Chip(Color(0xFFFFC107), "125,000")
-        Box(modifier = Modifier.width(10.dp))
-        Chip(Color(0xFF29B6F6), "12,500")
-        Box(modifier = Modifier.width(10.dp))
-        Chip(Color(0xFF66BB6A), "1/50")
+        Text(text = "💬", fontSize = 18.sp)
+        Box(modifier = Modifier.width(8.dp))
+        Text(
+            text = "Type a message...",
+            color = Color(0xFFCCCCCC),
+            fontSize = 12.sp,
+            modifier = Modifier.width(130.dp)
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF1E88E5))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(text = "➤", color = Color.White, fontSize = 14.sp)
+        }
     }
 }
 
 @Composable
-fun Chip(dot: Color, label: String) {
+fun Chip(dot: Color, label: String, plus: Boolean = true) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0xAA0B1B3A))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(Color(0xCC0B1B3A))
+            .padding(start = 8.dp, end = if (plus) 4.dp else 12.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(14.dp)
+                .size(20.dp)
                 .clip(CircleShape)
                 .background(dot)
         )
-        Box(modifier = Modifier.width(6.dp))
-        Text(text = label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Box(modifier = Modifier.width(8.dp))
+        Text(text = label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if (plus) {
+            Box(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF2ECC40)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "+", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            }
+        }
     }
 }
