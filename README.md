@@ -1,14 +1,15 @@
-# ReLikit v0.1.0
+# ReLikit v0.2.0
 
-Test build: the app opens, shows the ReLikit logo (splash), then the city scene.
-Movement, camera turning and 3D come in the next phases.
+Real-time 3D city (OpenGL ES 2.0, Kotlin + Jetpack Compose).
 
-- Kotlin + Jetpack Compose, package `com.relikit.game`
-- Build: GitHub Actions (`.github/workflows/build.yml`) -> download the APK from the run's Artifacts (`ReLikit-v0.1.0-debug-apk`).
-- Local build: `gradle assembleDebug` (JDK 17, Android SDK 34)
+- Joystick (bottom-left): walk in every direction, relative to the camera.
+- Drag on the right half of the screen: rotate the camera around the player.
+- RUN button (bottom-right): hold to sprint.
+- City: roads with markings and crosswalks, sidewalks, parks, palms, buildings with windows, moving cars, helicopter.
+- Buildings block the player (collision).
+
+Build: GitHub Actions (`.github/workflows/build.yml`) -> Artifacts `ReLikit-v0.2.0-debug-apk`.
 
 ## Roadmap
-1. v0.1.0 - APK builds, splash + city view (this version)
-2. v0.2.0 - 3D city, player model, walking (joystick)
-3. v0.3.0 - Camera rotation (look in any direction)
-4. v0.4.0 - Cars, bikes, helicopter, HUD, multiplayer
+- v0.3.0 - Get in/out of cars, ride bike, jump
+- v0.4.0 - Minimap, multiplayer, shop
