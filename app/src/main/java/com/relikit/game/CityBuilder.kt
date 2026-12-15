@@ -83,7 +83,8 @@ object CityBuilder {
                             val w = 16f + rnd.nextFloat() * 8f
                             val dd = 16f + rnd.nextFloat() * 8f
                             val h = 14f + rnd.nextFloat() * 22f + f * rnd.nextFloat() * 90f
-                            val glass = rnd.nextFloat() < (if (f > 0.3f) 0.7f else 0.35f)
+                            val glassChance = if (f > 0.3f) 0.7f else 0.35f
+                            val glass = rnd.nextFloat() < glassChance
                             val c = if (glass) glassPal[rnd.nextInt(glassPal.size)]
                             else concPal[rnd.nextInt(concPal.size)]
                             val mat = if (glass) 5f else 1f
@@ -102,11 +103,11 @@ object CityBuilder {
                                 rnd.nextInt(4) == 0
                             ) {
                                 val bw = min(w * 0.8f, 16f)
-                                val by = 0.2f + 9f + rnd.nextFloat() * (h * 0.3f)
+                                val bY = 0.2f + 9f + rnd.nextFloat() * (h * 0.3f)
                                 if (b == 0) {
-                                    bb.add(floatArrayOf(bx, by, bz - dd / 2f - 0.25f, 180f, bw, bw * 0.5f))
+                                    bb.add(floatArrayOf(bx, bY, bz - dd / 2f - 0.25f, 180f, bw, bw * 0.5f))
                                 } else {
-                                    bb.add(floatArrayOf(bx, by, bz + dd / 2f + 0.25f, 0f, bw, bw * 0.5f))
+                                    bb.add(floatArrayOf(bx, bY, bz + dd / 2f + 0.25f, 0f, bw, bw * 0.5f))
                                 }
                             }
 
